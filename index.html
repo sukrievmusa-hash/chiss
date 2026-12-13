@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Шахматы на двоих</title>
-<meta name="theme-color" content="#3b2f2a">
+<meta name="theme-color" content="#0d2321">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,134 +14,251 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
-    --light: #f0d9b5;
-    --dark: #b58863;
-    --bg: #2b2320;
-    --panel: #3b2f2a;
-    --text: #f5ede6;
-    --accent: #e8b04a;
-    --sel: rgba(255, 220, 60, .55);
-    --last: rgba(155, 199, 0, .45);
-    --check: rgba(230, 40, 40, .75);
+    --light: #f4ead3;
+    --dark: #4e8a7b;
+    --gold: #e3bd6b;
+    --gold2: #b8893a;
+    --text: #f6f1e7;
+    --muted: rgba(246, 241, 231, .62);
+    --glass: rgba(255, 255, 255, .075);
+    --glass-b: rgba(255, 255, 255, .14);
+    --sel: rgba(255, 214, 102, .62);
+    --last: rgba(236, 196, 96, .42);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; overscroll-behavior: none;
-    -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: env(safe-area-inset-top) 10px env(safe-area-inset-bottom); gap: 10px; }
-  .bar { width: var(--bs); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .player { display: flex; align-items: center; gap: 10px; font-size: clamp(16px, 2.6vmin, 24px);
-    padding: 8px 14px; border-radius: 12px; background: var(--panel); flex: 1; min-height: 52px; }
-  .player .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #888; flex: none; }
-  .player.white .dot { background: #fff; }
-  .player.black .dot { background: #111; }
-  .player.active { outline: 3px solid var(--accent); }
-  .player .caps { margin-left: auto; font-size: .95em; letter-spacing: -2px; opacity: .9; }
-  .black-bar.rot { transform: rotate(180deg); }
-  #board { width: var(--bs); height: var(--bs); display: grid; grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: repeat(8, 1fr); border-radius: 6px; overflow: hidden;
-    box-shadow: 0 6px 30px rgba(0,0,0,.5); position: relative; }
+  html, body { margin: 0; height: 100%; color: var(--text); font-family: var(--font); overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-font-smoothing: antialiased; }
+  body {
+    background:
+      radial-gradient(1100px 700px at 15% 0%, rgba(58, 130, 112, .55), transparent 60%),
+      radial-gradient(900px 700px at 100% 100%, rgba(184, 137, 58, .28), transparent 60%),
+      linear-gradient(160deg, #0f2b29 0%, #0a1918 55%, #0c1312 100%);
+    background-attachment: fixed;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  /* Геометрический орнамент — восьмиконечные звёзды */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .07;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><g fill='none' stroke='%23e3bd6b' stroke-width='1.3'><rect x='27' y='27' width='42' height='42'/><rect x='27' y='27' width='42' height='42' transform='rotate(45 48 48)'/><circle cx='48' cy='48' r='9'/><path d='M0 48h18M78 48h18M48 0v18M48 78v18'/><rect x='-15' y='-15' width='30' height='30' transform='rotate(45 0 0)'/><rect x='81' y='-15' width='30' height='30' transform='rotate(45 96 0)'/><rect x='-15' y='81' width='30' height='30' transform='rotate(45 0 96)'/><rect x='81' y='81' width='30' height='30' transform='rotate(45 96 96)'/></g></svg>");
+    background-size: 96px 96px;
+  }
+
+  #app {
+    position: relative; display: grid; gap: 14px;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+    grid-template-columns: var(--frame);
+    grid-template-areas: "black" "board" "white" "status" "controls";
+  }
+  @media (orientation: landscape) {
+    #app {
+      grid-template-columns: var(--frame) minmax(260px, 320px);
+      grid-template-rows: auto 1fr auto auto auto;
+      grid-template-areas: "board black" "board status" "board spacer" "board controls" "board white";
+      column-gap: 22px;
+    }
+    #app .controls { flex-direction: column; }
+    #status { align-self: center; }
+  }
+
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--glass-b);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.28);
+    border-radius: 18px;
+  }
+
+  .player { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 64px;
+    transition: box-shadow .3s, border-color .3s, background .3s; }
+  .player.black-p { grid-area: black; } .player.white-p { grid-area: white; }
+  .player .ava { width: 44px; height: 44px; border-radius: 12px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); border: 1px solid var(--glass-b); }
+  .player .ava img { width: 36px; height: 36px; }
+  .player .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .player .name { font-size: clamp(16px, 2.3vmin, 21px); font-weight: 650; letter-spacing: .2px; }
+  .player .caps { display: flex; align-items: center; flex-wrap: wrap; min-height: 22px; }
+  .player .caps img { width: 22px; height: 22px; margin-right: -6px; }
+  .player .adv { margin-left: 10px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .player .turn { margin-left: auto; font-size: 13px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    padding: 6px 11px; border-radius: 999px; color: #2b1d05; background: linear-gradient(180deg, #f4d58b, var(--gold2));
+    opacity: 0; transform: scale(.85); transition: opacity .25s, transform .25s; white-space: nowrap; }
+  .player.active { border-color: rgba(227, 189, 107, .65); box-shadow: 0 0 0 1px rgba(227,189,107,.35), 0 0 28px rgba(227,189,107,.22), 0 10px 30px rgba(0,0,0,.28); }
+  .player.active .turn { opacity: 1; transform: none; }
+  .player.rot { transform: rotate(180deg); }
+
+  #frame { grid-area: board; width: var(--frame); height: var(--frame); padding: var(--pad); border-radius: 20px;
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.35), rgba(255,255,255,0) 40%),
+      linear-gradient(145deg, #d9b56a, #9c7431 55%, #6f5022);
+    box-shadow: 0 30px 60px rgba(0,0,0,.5), 0 2px 0 rgba(255,255,255,.25) inset, 0 -2px 0 rgba(0,0,0,.25) inset; }
+  #board { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px rgba(60, 40, 10, .55); position: relative; }
   .sq { position: relative; display: flex; align-items: center; justify-content: center; }
-  .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
-  .sq.last::before, .sq.sel::before, .sq.check::before { content: ""; position: absolute; inset: 0; }
+  .sq.l { background: var(--light); }
+  .sq.d { background: var(--dark); }
+  .sq.l { background-image: linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,0) 60%); }
+  .sq.d { background-image: linear-gradient(135deg, rgba(255,255,255,.10), rgba(0,0,0,.06)); }
+  .sq::before { content: ""; position: absolute; inset: 0; transition: background .2s; pointer-events: none; }
   .sq.last::before { background: var(--last); }
   .sq.sel::before { background: var(--sel); }
-  .sq.check::before { background: radial-gradient(circle, var(--check) 20%, transparent 75%); }
-  .sq .coord { position: absolute; font-size: calc(var(--bs) / 48); font-weight: 700; opacity: .75; pointer-events: none; }
-  .sq .rank { top: 3px; left: 4px; } .sq .file { bottom: 2px; right: 4px; }
-  .sq.l .coord { color: var(--dark); } .sq.d .coord { color: var(--light); }
-  .pc { position: relative; z-index: 2; width: 88%; height: 88%; pointer-events: none; transition: transform .25s; }
-  .pc.rot { transform: rotate(180deg); }
-  .sq.move::after { content: ""; position: absolute; width: 30%; height: 30%; border-radius: 50%;
-    background: rgba(0,0,0,.25); z-index: 3; pointer-events: none; }
-  .sq.capture::after { content: ""; position: absolute; inset: 4%; border-radius: 50%;
-    border: calc(var(--bs) / 110) solid rgba(0,0,0,.3); z-index: 3; pointer-events: none; }
-  .controls { width: var(--bs); display: flex; gap: 10px; }
-  button { font: inherit; font-size: clamp(15px, 2.4vmin, 22px); color: var(--text); background: var(--panel);
-    border: 2px solid #5a4a42; border-radius: 12px; padding: 12px 10px; flex: 1; min-height: 56px; cursor: pointer; }
-  button:active { transform: scale(.97); background: #4b3d36; }
-  button:disabled { opacity: .4; }
-  #status { min-height: 1.4em; font-size: clamp(16px, 2.6vmin, 24px); text-align: center; font-weight: 600; color: var(--accent); }
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 50; }
-  .overlay.show { display: flex; }
-  .dialog { background: var(--panel); border-radius: 18px; padding: 22px; text-align: center; max-width: 90vw; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
-  .dialog h2 { margin: 0 0 14px; font-size: clamp(20px, 3.4vmin, 30px); }
-  .dialog p { margin: 0 0 16px; font-size: clamp(15px, 2.4vmin, 20px); opacity: .9; }
-  .dialog .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .promo-btn { width: clamp(70px, 13vmin, 120px); height: clamp(70px, 13vmin, 120px); flex: none; padding: 6px; background: var(--light); }
+  .sq.check::before { background: radial-gradient(circle, rgba(235, 64, 52, .95) 0%, rgba(235,64,52,.55) 35%, transparent 72%); }
+  .sq .coord { position: absolute; font-size: calc(var(--bs) / 50); font-weight: 700; pointer-events: none; opacity: .8; }
+  .sq .rank { top: 3px; left: 5px; } .sq .file { bottom: 2px; right: 5px; }
+  .sq.l .coord { color: #3f7466; } .sq.d .coord { color: #f4ead3; }
+  .pc { position: relative; z-index: 2; width: 90%; height: 90%; pointer-events: none;
+    --r: 0deg; --s: 1;
+    transform: rotate(var(--r)) scale(var(--s));
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), filter .2s;
+    filter: drop-shadow(0 calc(var(--bs) / 180) calc(var(--bs) / 220) rgba(0,0,0,.38)); }
+  .pc.rot { --r: 180deg; }
+  .sq.sel .pc { --s: 1.1; filter: drop-shadow(0 calc(var(--bs) / 90) calc(var(--bs) / 120) rgba(0,0,0,.45)); }
+  .pc.flying { z-index: 20; }
+  .sq.move::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%;
+    background: rgba(18, 48, 42, .32); z-index: 3; pointer-events: none; animation: pop .18s ease-out; }
+  .sq.capture::after { content: ""; position: absolute; inset: 5%; border-radius: 50%;
+    border: calc(var(--bs) / 100) solid rgba(18, 48, 42, .38); z-index: 3; pointer-events: none; animation: pop .18s ease-out; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  #status { grid-area: status; text-align: center; font-size: clamp(16px, 2.4vmin, 22px); font-weight: 650;
+    padding: 10px 18px; border-radius: 999px; justify-self: center; color: var(--text); transition: color .2s; }
+  #status.alert { color: #ffb4a8; }
+  #status.end { color: var(--gold); }
+
+  .controls { grid-area: controls; display: flex; gap: 10px; }
+  button { font: inherit; color: var(--text); cursor: pointer; border: 1px solid var(--glass-b); }
+  .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; padding: 10px 12px;
+    font-size: clamp(15px, 2.1vmin, 19px); font-weight: 600; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.05));
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.25); transition: transform .12s, background .2s, opacity .2s; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn:active { transform: scale(.96); background: rgba(255,255,255,.18); }
+  .btn:disabled { opacity: .38; }
+  .btn.primary { color: #2b1d05; border-color: rgba(255,230,170,.6);
+    background: linear-gradient(180deg, #f6dc98, #d5a64e); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 20px rgba(184,137,58,.35); }
+
+  .overlay { position: fixed; inset: 0; background: rgba(4, 12, 11, .5); display: flex; align-items: center; justify-content: center; z-index: 50;
+    opacity: 0; pointer-events: none; transition: opacity .22s; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .dialog { width: min(440px, 90vw); padding: 26px 24px 20px; text-align: center; border-radius: 22px;
+    background: rgba(30, 44, 42, .82); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+    border: 1px solid rgba(255,255,255,.16); box-shadow: 0 30px 80px rgba(0,0,0,.55);
+    transform: scale(.94) translateY(8px); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .overlay.show .dialog { transform: none; }
+  .dialog.rot, .overlay.show .dialog.rot { transform: rotate(180deg); }
+  .dialog .emblem { width: 64px; height: 64px; margin: 0 auto 10px; }
+  .dialog h2 { margin: 0 0 8px; font-size: clamp(20px, 3vmin, 26px); font-weight: 700; }
+  .dialog p { margin: 0 0 20px; font-size: clamp(15px, 2.2vmin, 18px); color: var(--muted); }
+  .dialog .row { display: flex; gap: 10px; justify-content: center; }
+  .promo-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .promo-btn { aspect-ratio: 1; border-radius: 16px; padding: 8px; background: linear-gradient(160deg, #f8f0dc, #e4d3ad); border-color: rgba(255,255,255,.5); }
+  .promo-btn:active { transform: scale(.94); }
   .promo-btn img { width: 100%; height: 100%; }
-  .dialog.rot { transform: rotate(180deg); }
-  label.opt { display: flex; align-items: center; gap: 12px; font-size: clamp(15px, 2.4vmin, 20px); margin: 10px 0; text-align: left; }
-  label.opt input { width: 28px; height: 28px; flex: none; }
+  .promo-btn span { display: block; }
+
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left;
+    padding: 14px 4px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: clamp(15px, 2.1vmin, 18px); }
+  .setting:last-of-type { border-bottom: 0; margin-bottom: 14px; }
+  .setting small { display: block; color: var(--muted); font-size: .82em; margin-top: 3px; }
+  .switch { position: relative; width: 52px; height: 31px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch span { position: absolute; inset: 0; border-radius: 999px; background: rgba(255,255,255,.18); transition: background .2s; }
+  .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+  .switch input:checked + span { background: #34c759; }
+  .switch input:checked + span::after { transform: translateX(21px); }
 </style>
 </head>
 <body>
-  <div class="bar black-bar" id="blackBar">
-    <div class="player black" id="pBlack"><span class="dot"></span><span>Чёрные</span><span class="caps" id="capsBlack"></span></div>
+<div id="app">
+  <div class="player black-p glass" id="pBlack">
+    <div class="ava"><img id="avaB" alt=""></div>
+    <div class="info"><div class="name">Чёрные</div><div class="caps" id="capsBlack"></div></div>
+    <div class="turn">Ваш ход</div>
   </div>
-  <div id="board" aria-label="Шахматная доска"></div>
-  <div class="bar">
-    <div class="player white" id="pWhite"><span class="dot"></span><span>Белые</span><span class="caps" id="capsWhite"></span></div>
+  <div id="frame"><div id="board" aria-label="Шахматная доска"></div></div>
+  <div class="player white-p glass" id="pWhite">
+    <div class="ava"><img id="avaW" alt=""></div>
+    <div class="info"><div class="name">Белые</div><div class="caps" id="capsWhite"></div></div>
+    <div class="turn">Ваш ход</div>
   </div>
-  <div id="status"></div>
+  <div id="status" class="glass"></div>
   <div class="controls">
-    <button id="btnUndo">↶ Отменить ход</button>
-    <button id="btnNew">⟳ Новая партия</button>
-    <button id="btnSettings">⚙ Настройки</button>
+    <button class="btn" id="btnUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Отменить</button>
+    <button class="btn" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Новая партия</button>
+    <button class="btn" id="btnSettings" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Настройки</button>
   </div>
+</div>
 
-  <div class="overlay" id="promoOverlay">
-    <div class="dialog" id="promoDialog">
-      <h2>Превращение пешки</h2>
-      <div class="row" id="promoRow"></div>
+<div class="overlay" id="promoOverlay">
+  <div class="dialog" id="promoDialog">
+    <h2>Превращение пешки</h2>
+    <p>Выберите фигуру</p>
+    <div class="promo-row" id="promoRow"></div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay">
+  <div class="dialog" id="confirmDialog">
+    <img class="emblem" id="confirmEmblem" alt="">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="btn" id="confirmNo">Отмена</button>
+      <button class="btn primary" id="confirmYes">Да</button>
     </div>
   </div>
+</div>
 
-  <div class="overlay" id="confirmOverlay">
-    <div class="dialog">
-      <h2 id="confirmTitle">Начать новую партию?</h2>
-      <p id="confirmText">Текущая партия будет потеряна.</p>
-      <div class="row">
-        <button id="confirmYes">Да</button>
-        <button id="confirmNo">Нет</button>
-      </div>
-    </div>
+<div class="overlay" id="settingsOverlay">
+  <div class="dialog">
+    <h2>Настройки</h2>
+    <label class="setting"><div>Планшет на столе<small>Фигуры чёрных смотрят на игрока напротив</small></div><span class="switch"><input type="checkbox" id="optRotate"><span></span></span></label>
+    <label class="setting"><div>Подсказки ходов<small>Точки на клетках, куда можно пойти</small></div><span class="switch"><input type="checkbox" id="optHints"><span></span></span></label>
+    <label class="setting"><div>Координаты<small>Буквы и цифры по краям доски</small></div><span class="switch"><input type="checkbox" id="optCoords"><span></span></span></label>
+    <div class="row"><button class="btn primary" id="settingsClose">Готово</button></div>
   </div>
-
-  <div class="overlay" id="settingsOverlay">
-    <div class="dialog">
-      <h2>Настройки</h2>
-      <label class="opt"><input type="checkbox" id="optRotate"> Фигуры чёрных повёрнуты к сидящему напротив (планшет лежит на столе)</label>
-      <label class="opt"><input type="checkbox" id="optHints"> Показывать возможные ходы</label>
-      <label class="opt"><input type="checkbox" id="optCoords"> Показывать буквы и цифры</label>
-      <div class="row" style="margin-top:14px"><button id="settingsClose">Готово</button></div>
-    </div>
-  </div>
+</div>
 
 <script>
 "use strict";
-// ---------- Рисунки фигур (собственные простые SVG) ----------
-const PIECE_PATHS = {
-  P: '<circle cx="50" cy="32" r="13"/><path d="M38 47 Q50 40 62 47 L58 66 Q70 72 72 84 L28 84 Q30 72 42 66 Z"/>',
-  R: '<path d="M27 20 h10 v8 h7 v-8 h12 v8 h7 v-8 h10 v18 l-7 6 v26 l8 6 v8 H26 v-8 l8 -6 V44 l-7 -6 Z"/>',
-  N: '<path d="M30 84 Q30 64 44 54 Q36 54 28 58 Q22 52 26 46 Q38 28 50 22 L52 14 L58 22 Q74 30 74 56 L74 84 Z"/><circle cx="46" cy="36" r="3.5" class="eye"/>',
-  B: '<circle cx="50" cy="15" r="6"/><path d="M50 21 Q66 34 62 54 Q58 62 42 62 Q34 54 38 36 Q42 28 50 21 Z"/><path d="M36 64 h28 v6 H36 Z"/><path d="M28 84 Q34 72 50 72 Q66 72 72 84 Z"/><path d="M50 32 L50 46 M43 39 L57 39" class="cut"/>',
-  Q: '<circle cx="18" cy="24" r="6"/><circle cx="34" cy="16" r="6"/><circle cx="50" cy="13" r="6"/><circle cx="66" cy="16" r="6"/><circle cx="82" cy="24" r="6"/><path d="M18 30 L28 66 H72 L82 30 L66 52 L66 22 L56 50 L50 19 L44 50 L34 22 L34 52 Z"/><path d="M28 68 h44 v6 H28 Z"/><path d="M24 86 Q28 76 50 76 Q72 76 76 86 Z"/>',
-  K: '<path d="M46 6 h8 v8 h8 v8 h-8 v10 h-8 v-10 h-8 v-8 h8 Z"/><path d="M50 34 Q66 30 78 40 Q86 56 70 68 H30 Q14 56 22 40 Q34 30 50 34 Z"/><path d="M28 70 h44 v6 H28 Z"/><path d="M24 86 Q28 78 50 78 Q72 78 76 86 Z"/>'
+// ---------- Фигуры ----------
+// Абстрактные геометрические фигуры без изображений людей и животных,
+// по образцу старинных шахмат исламского мира.
+const SHAPES = {
+  // Пешка — маленький купол
+  P: '<path class="b" d="M36 82 Q38 66 43 60 H57 Q62 66 64 82 Z"/><path class="b" d="M37 60 Q37 40 50 38 Q63 40 63 60 Z"/>',
+  // Ладья — башня с выемкой сверху
+  R: '<path class="b" d="M31 82 V34 H45 L50 44 L55 34 H69 V82 Z"/><path class="ln" d="M31 50 H69 M31 72 H69"/>',
+  // Конь — цилиндр с выступом
+  N: '<path class="b" d="M32 82 V44 Q32 34 42 34 H54 L66 18 Q71 30 68 42 V82 Z"/><path class="ln" d="M32 56 H68"/><circle class="dot" cx="50" cy="45" r="3.2"/>',
+  // Слон — цилиндр с двумя выступами
+  B: '<circle class="b" cx="40" cy="30" r="7"/><circle class="b" cx="60" cy="30" r="7"/><path class="b" d="M32 82 V46 Q32 34 50 34 Q68 34 68 46 V82 Z"/><path class="ln" d="M32 58 H68"/>',
+  // Ферзь — купол с шаром
+  Q: '<circle class="b" cx="50" cy="20" r="6"/><path class="b" d="M30 82 Q30 60 36 54 Q33 30 50 26 Q67 30 64 54 Q70 60 70 82 Z"/><path class="ln" d="M36 54 H64 M33 70 H67"/>',
+  // Король — высокий купол со шпилем
+  K: '<path class="b" d="M50 4 L55 14 L50 22 L45 14 Z"/><path class="b" d="M28 82 Q28 58 34 52 Q29 26 50 21 Q71 26 66 52 Q72 58 72 82 Z"/><path class="ln" d="M34 52 H66 M31 68 H69"/><path class="ln" d="M42 52 Q42 36 50 30 Q58 36 58 52"/>'
 };
-function pieceSVG(p) {
-  const white = p[0] === 'w';
-  const fill = white ? '#ffffff' : '#222222';
-  const stroke = white ? '#222222' : '#dddddd';
-  const inner = PIECE_PATHS[p[1]]
-    .replace('class="eye"', `fill="${stroke}" stroke="none"`)
-    .replace('class="cut"', `fill="none" stroke="${stroke}" stroke-width="3"`);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="${fill}" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round">${inner}</g></svg>`;
+function pieceSVG(p, flip) {
+  const w = p[0] === 'w';
+  const g = w ? ['#fffdf6', '#efe2c6', '#c9ad78'] : ['#5b5e66', '#2a2c33', '#0f1014'];
+  const stroke = w ? '#6b5233' : '#d8b66a';
+  const line = w ? 'rgba(107,82,51,.55)' : 'rgba(216,182,106,.6)';
+  const body = SHAPES[p[1]]
+    .replace(/class="b"/g, 'fill="url(#g)" stroke="' + stroke + '" stroke-width="2.6" stroke-linejoin="round"')
+    .replace(/class="ln"/g, 'fill="none" stroke="' + line + '" stroke-width="2.2" stroke-linecap="round"')
+    .replace(/class="dot"/g, 'fill="' + stroke + '"');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>' +
+    '<linearGradient id="g" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="' + g[0] + '"/><stop offset=".55" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[2] + '"/></linearGradient>' +
+    '<linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[2] + '"/></linearGradient></defs>' +
+    (flip ? '<g transform="rotate(180 50 50)">' : '<g>') + body +
+    '<path d="M22 92 Q22 82 30 80 H70 Q78 82 78 92 Z" fill="url(#bs)" stroke="' + stroke + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+    '</g></svg>';
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-const IMG = {};
-for (const c of 'wb') for (const t of 'PRNBQK') IMG[c + t] = pieceSVG(c + t);
+const IMG = {}, IMGR = {};
+for (const c of 'wb') for (const t of 'PRNBQK') { IMG[c + t] = pieceSVG(c + t); IMGR[c + t] = pieceSVG(c + t, true); }
 
 // ---------- Правила ----------
 // Доска: массив 64, индекс = row*8 + col, row 0 = восьмая горизонталь.
@@ -294,7 +411,7 @@ function insufficient(board) {
 function gameResult(s) {
   const any = hasAnyMove(s);
   if (!any) return inCheck(s, s.turn)
-    ? { over: true, text: `Мат! Победили ${NAME[other(s.turn)].toLowerCase()}`, title: `Мат! ${NAME[other(s.turn)]} победили 🎉` }
+    ? { over: true, text: `Мат! Победили ${NAME[other(s.turn)].toLowerCase()}`, title: `Мат! ${NAME[other(s.turn)]} победили`, winner: other(s.turn) + 'K' }
     : { over: true, text: 'Пат — ничья', title: 'Пат — ничья' };
   if (insufficient(s.board)) return { over: true, text: 'Ничья: недостаточно фигур для мата', title: 'Ничья' };
   if (s.half >= 100) return { over: true, text: 'Ничья: 50 ходов без взятий и ходов пешкой', title: 'Ничья' };
@@ -302,9 +419,10 @@ function gameResult(s) {
   return { over: false };
 }
 
+
 // ---------- Партия и интерфейс ----------
 const SAVE_KEY = 'chess2p-game-v1', OPT_KEY = 'chess2p-opts-v1';
-let S, selected = -1, moves = [];
+let S, selected = -1, moves = [], busy = false;
 let opts = { rotate: false, hints: true, coords: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch (e) {}
 
@@ -321,18 +439,33 @@ function startNew() {
   S = newState(); S.reps[posKey(S)] = 1; selected = -1; moves = []; save(); render();
 }
 
+function animate(m, done) {
+  const img = squares[m.from].querySelector('.pc');
+  if (!img) return done();
+  const a = squares[m.from].getBoundingClientRect(), b = squares[m.to].getBoundingClientRect();
+  busy = true;
+  img.classList.add('flying');
+  img.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+  img.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px) rotate(var(--r))`;
+  const cap = squares[m.to].querySelector('.pc');
+  if (cap) { cap.style.transition = 'opacity .24s, transform .24s'; cap.style.opacity = '0'; cap.style.transform = 'rotate(var(--r)) scale(.6)'; }
+  setTimeout(() => { busy = false; done(); }, 240);
+}
+
 function doMove(m, promoType) {
-  const prev = snapshot(S);
-  const ns = applyMove(S, m, promoType);
-  ns.history = S.history.concat([prev]);
-  ns.reps = Object.assign({}, S.reps);
-  const k = posKey(ns); ns.reps[k] = (ns.reps[k] || 0) + 1;
-  S = ns; selected = -1; moves = []; save(); render();
-  const res = gameResult(S);
-  if (res.over) setTimeout(() => showConfirm(res.title, 'Сыграть ещё раз?', startNew), 350);
+  animate(m, () => {
+    const prev = snapshot(S);
+    const ns = applyMove(S, m, promoType);
+    ns.history = S.history.concat([prev]);
+    ns.reps = Object.assign({}, S.reps);
+    const k = posKey(ns); ns.reps[k] = (ns.reps[k] || 0) + 1;
+    S = ns; selected = -1; moves = []; save(); render();
+    const res = gameResult(S);
+    if (res.over) setTimeout(() => showConfirm(res.title, res.text + '. Сыграть ещё раз?', 'Новая партия', startNew, res.winner), 450);
+  });
 }
 function undo() {
-  if (!S.history.length) return;
+  if (busy || !S.history.length) return;
   const h = S.history.slice(), prev = JSON.parse(h.pop());
   prev.history = h; S = prev; selected = -1; moves = []; save(); render();
 }
@@ -347,62 +480,69 @@ for (let i = 0; i < 64; i++) {
 }
 
 function onTap(i) {
-  if (gameResult(S).over) return;
+  if (busy || gameResult(S).over) return;
   const p = S.board[i];
   if (selected >= 0) {
     const m = moves.find(m => m.to === i);
-    if (m) {
-      if (m.promo) return askPromo(m);
-      return doMove(m);
-    }
+    if (m) return m.promo ? askPromo(m) : doMove(m);
   }
   if (p && p[0] === S.turn && i !== selected) { selected = i; moves = legalMoves(S, i); }
   else { selected = -1; moves = []; }
   render();
 }
 
+const NAMES_RU = { Q: 'Ферзь', R: 'Ладья', B: 'Слон', N: 'Конь' };
 function askPromo(m) {
   const row = document.getElementById('promoRow');
   row.innerHTML = '';
   for (const t of 'QRBN') {
     const b = document.createElement('button');
     b.className = 'promo-btn';
+    b.setAttribute('aria-label', NAMES_RU[t]);
     b.innerHTML = `<img alt="" src="${IMG[S.turn + t]}">`;
-    b.onclick = () => { document.getElementById('promoOverlay').classList.remove('show'); doMove(m, t); };
+    b.onclick = () => { hide('promoOverlay'); doMove(m, t); };
     row.appendChild(b);
   }
   document.getElementById('promoDialog').classList.toggle('rot', opts.rotate && S.turn === 'b');
-  document.getElementById('promoOverlay').classList.add('show');
+  show('promoOverlay');
 }
 
+const show = id => document.getElementById(id).classList.add('show');
+const hide = id => document.getElementById(id).classList.remove('show');
 let confirmCb = null;
-function showConfirm(title, text, cb) {
+function showConfirm(title, text, yes, cb, emblemPiece) {
   document.getElementById('confirmTitle').textContent = title;
   document.getElementById('confirmText').textContent = text;
+  document.getElementById('confirmYes').textContent = yes;
+  document.getElementById('confirmEmblem').src = IMG[emblemPiece || 'wK'];
   confirmCb = cb;
-  document.getElementById('confirmOverlay').classList.add('show');
+  show('confirmOverlay');
 }
-document.getElementById('confirmYes').onclick = () => { document.getElementById('confirmOverlay').classList.remove('show'); if (confirmCb) confirmCb(); };
-document.getElementById('confirmNo').onclick = () => document.getElementById('confirmOverlay').classList.remove('show');
+document.getElementById('confirmYes').onclick = () => { hide('confirmOverlay'); if (confirmCb) confirmCb(); };
+document.getElementById('confirmNo').onclick = () => hide('confirmOverlay');
+for (const id of ['confirmOverlay', 'settingsOverlay'])
+  document.getElementById(id).addEventListener('pointerdown', e => { if (e.target.id === id) hide(id); });
 
 document.getElementById('btnUndo').onclick = undo;
-document.getElementById('btnNew').onclick = () => showConfirm('Начать новую партию?', 'Текущая партия будет потеряна.', startNew);
+document.getElementById('btnNew').onclick = () => showConfirm('Начать новую партию?', 'Текущая партия будет потеряна.', 'Начать', startNew);
 document.getElementById('btnSettings').onclick = () => {
   document.getElementById('optRotate').checked = opts.rotate;
   document.getElementById('optHints').checked = opts.hints;
   document.getElementById('optCoords').checked = opts.coords;
-  document.getElementById('settingsOverlay').classList.add('show');
+  show('settingsOverlay');
 };
-document.getElementById('settingsClose').onclick = () => {
-  opts.rotate = document.getElementById('optRotate').checked;
-  opts.hints = document.getElementById('optHints').checked;
-  opts.coords = document.getElementById('optCoords').checked;
-  try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (e) {}
-  document.getElementById('settingsOverlay').classList.remove('show');
-  render();
-};
+for (const [id, key] of [['optRotate', 'rotate'], ['optHints', 'hints'], ['optCoords', 'coords']])
+  document.getElementById(id).addEventListener('change', e => {
+    opts[key] = e.target.checked;
+    try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (err) {}
+    render();
+  });
+document.getElementById('settingsClose').onclick = () => hide('settingsOverlay');
 
-const VALUE = { Q: 9, R: 5, B: 3, N: 3, P: 1 };
+document.getElementById('avaW').src = IMG.wK;
+document.getElementById('avaB').src = IMG.bK;
+
+const VALUE = { Q: 9, R: 5, B: 3, N: 3, P: 1, K: 0 };
 function render() {
   const checkSq = inCheck(S, S.turn) ? kingSq(S.board, S.turn) : -1;
   const targets = new Map(moves.map(m => [m.to, m]));
@@ -419,29 +559,39 @@ function render() {
       if (c === 0) html += `<span class="coord rank">${8 - r}</span>`;
       if (r === 7) html += `<span class="coord file">${'abcdefgh'[c]}</span>`;
     }
-    if (p) html += `<img class="pc${opts.rotate && p[0] === 'b' ? ' rot' : ''}" alt="" draggable="false" src="${IMG[p]}">`;
+    if (p) html += `<img class="pc" alt="" draggable="false" src="${opts.rotate && p[0] === 'b' ? IMGR[p] : IMG[p]}">`;
     if (d._html !== html) { d.innerHTML = html; d._html = html; }
   }
   document.getElementById('pWhite').classList.toggle('active', S.turn === 'w');
   document.getElementById('pBlack').classList.toggle('active', S.turn === 'b');
-  document.getElementById('blackBar').classList.toggle('rot', opts.rotate);
+  document.getElementById('pBlack').classList.toggle('rot', opts.rotate);
+  const mat = col => S.caps[col].reduce((n, p) => n + VALUE[p[1]], 0);
+  const diff = mat('w') - mat('b');
   const capsHtml = col => {
     const list = S.caps[col].slice().sort((a, b) => VALUE[b[1]] - VALUE[a[1]]);
-    return list.map(p => `<img alt="" src="${IMG[p]}" style="width:1.3em;height:1.3em;vertical-align:middle">`).join('');
+    const adv = col === 'w' ? diff : -diff;
+    return list.map(p => `<img alt="" src="${IMG[p]}">`).join('') + (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
   };
   document.getElementById('capsWhite').innerHTML = capsHtml('w');
   document.getElementById('capsBlack').innerHTML = capsHtml('b');
-  const res = gameResult(S);
-  document.getElementById('status').textContent = res.over ? res.text
-    : (checkSq >= 0 ? `Шах! Ходят ${NAME[S.turn].toLowerCase()}` : `Ходят ${NAME[S.turn].toLowerCase()}`);
+  const res = gameResult(S), st = document.getElementById('status');
+  st.textContent = res.over ? res.text : (checkSq >= 0 ? `Шах! Ходят ${NAME[S.turn].toLowerCase()}` : `Ходят ${NAME[S.turn].toLowerCase()}`);
+  st.classList.toggle('alert', !res.over && checkSq >= 0);
+  st.classList.toggle('end', res.over);
   document.getElementById('btnUndo').disabled = !S.history.length;
 }
 
 function fit() {
-  const w = window.innerWidth - 20, h = window.innerHeight;
-  const reserved = 52 * 2 + 56 + 40 + 60; // панели, кнопки, статус, отступы
-  const bs = Math.floor(Math.max(240, Math.min(w, h - reserved, 900)));
-  document.documentElement.style.setProperty('--bs', bs + 'px');
+  const W = window.innerWidth, H = window.innerHeight;
+  let frame;
+  if (W > H) frame = Math.min(H - 28, W - 28 - 22 - 300);
+  else frame = Math.min(W - 28, H - 28 - 64 * 2 - 46 - 56 - 14 * 4);
+  frame = Math.floor(Math.max(260, Math.min(frame, 980)));
+  const pad = Math.round(frame * 0.022);
+  const root = document.documentElement.style;
+  root.setProperty('--frame', frame + 'px');
+  root.setProperty('--pad', pad + 'px');
+  root.setProperty('--bs', (frame - pad * 2) + 'px');
 }
 window.addEventListener('resize', fit);
 fit();
